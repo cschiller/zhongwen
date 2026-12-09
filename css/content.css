@@ -237,3 +237,13 @@
 #zhongwen-window.tonecolor-hanping .tone5 {
   color: #a0a0a0;
 }
+
+
+/* Google Docs: highlight of the word under the popup */
+.zhongwen-docs-hl {
+  position: fixed;
+  z-index: 999999998;
+  pointer-events: none;
+  background: rgba(70, 130, 230, 0.35);
+  border-radius: 2px;
+}

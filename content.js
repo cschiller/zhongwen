@@ -44,7 +44,7 @@
 
  */
 
-/* global globalThis */
+/* global globalThis, ZhongwenDocs */
 
 'use strict';
 
@@ -94,14 +94,24 @@ let savedSelStartOffset = 0;
 
 let savedSelEndList = [];
 
+// In Google Docs, listen in the capture phase so that the editor
+// cannot swallow the events before they reach the document.
+const useCapture = ZhongwenDocs.active;
+
 function enableTab() {
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousemove', onMouseMove, useCapture);
+    document.addEventListener('keydown', onKeyDown, useCapture);
+    if (ZhongwenDocs.active) {
+        document.addEventListener('scroll', onDocsScroll, true);
+    }
 }
 
 function disableTab() {
-    document.removeEventListener('mousemove', onMouseMove);
-    document.removeEventListener('keydown', onKeyDown);
+    document.removeEventListener('mousemove', onMouseMove, useCapture);
+    document.removeEventListener('keydown', onKeyDown, useCapture);
+    if (ZhongwenDocs.active) {
+        document.removeEventListener('scroll', onDocsScroll, true);
+    }
 
     let popup = document.getElementById('zhongwen-window');
     if (popup) {
@@ -109,6 +119,19 @@ function disableTab() {
     }
 
     clearHighlight();
+    ZhongwenDocs.teardown();
+}
+
+// Google Docs scrolls an inner element, which leaves the popup and the
+// highlight behind: hide them.
+function onDocsScroll() {
+    clearHighlight();
+    hidePopup();
+}
+
+// The word under the popup: in Google Docs it is not a real selection.
+function getHighlightedText() {
+    return ZhongwenDocs.getHighlightText() || window.getSelection().toString();
 }
 
 function onKeyDown(keyDown) {
@@ -157,7 +180,11 @@ function onKeyDown(keyDown) {
                 if (ret === 0) {
                     break;
                 } else if (ret === 2) {
-                    savedRangeNode = findPreviousTextNode(savedRangeNode.parentNode, savedRangeNode);
+                    let previousNode = findPreviousTextNode(savedRangeNode.parentNode, savedRangeNode);
+                    if (!previousNode) {
+                        break;
+                    }
+                    savedRangeNode = previousNode;
                     savedRangeOffset = 0;
                     offset = savedRangeNode.data.length;
                 }
@@ -167,7 +194,7 @@ function onKeyDown(keyDown) {
 
         case 71: // 'g'
             if (config.grammar && savedSearchResults.grammar) {
-                let sel = encodeURIComponent(window.getSelection().toString());
+                let sel = encodeURIComponent(getHighlightedText());
 
                 // https://resources.allsetlearning.com/chinese/grammar/%E4%B8%AA
                 let allset = 'https://resources.allsetlearning.com/chinese/grammar/' + sel;
@@ -190,9 +217,17 @@ function onKeyDown(keyDown) {
                 if (ret === 0) {
                     break;
                 } else if (ret === 2) {
-                    savedRangeNode = findNextTextNode(savedRangeNode.parentNode, savedRangeNode);
+                    let nextNode = findNextTextNode(savedRangeNode.parentNode, savedRangeNode);
+                    if (!nextNode) {
+                        break;
+                    }
+                    // carry over how far we went past the end of the node,
+                    // so that a word spanning two text nodes is skipped whole
+                    let overshoot = Math.max(0,
+                        savedRangeOffset + selStartDelta - savedRangeNode.data.length);
+                    savedRangeNode = nextNode;
                     savedRangeOffset = 0;
-                    selStartDelta = 0;
+                    selStartDelta = overshoot;
                     selStartIncrement = 0;
                 }
             }
@@ -248,7 +283,7 @@ function onKeyDown(keyDown) {
         case 84: // 't'
             {
                 let sel = encodeURIComponent(
-                    window.getSelection().toString());
+                    getHighlightedText());
 
                 // https://tatoeba.org/eng/sentences/search?from=cmn&to=eng&query=%E8%BF%9B%E8%A1%8C
                 let tatoeba = 'https://tatoeba.org/eng/sentences/search?from=cmn&to=eng&query=' + sel;
@@ -263,7 +298,7 @@ function onKeyDown(keyDown) {
 
         case 86: // 'v'
             if (config.vocab && savedSearchResults.vocab) {
-                let sel = encodeURIComponent(window.getSelection().toString());
+                let sel = encodeURIComponent(getHighlightedText());
 
                 // https://resources.allsetlearning.com/chinese/vocabulary/%E4%B8%AA
                 let allset = 'https://resources.allsetlearning.com/chinese/vocabulary/' + sel;
@@ -309,7 +344,7 @@ function onKeyDown(keyDown) {
         case 50: // '2'
             if (keyDown.altKey) {
                 let sel = encodeURIComponent(
-                    window.getSelection().toString());
+                    getHighlightedText());
 
                 // https://forvo.com/search/%E4%B8%AD%E6%96%87/zh/
                 var forvo = 'https://forvo.com/search/' + sel + '/zh/';
@@ -325,7 +360,7 @@ function onKeyDown(keyDown) {
         case 51: // '3'
             if (keyDown.altKey) {
                 let sel = encodeURIComponent(
-                    window.getSelection().toString());
+                    getHighlightedText());
 
                 // https://dict.cn/%E7%BF%BB%E8%AF%91
                 let dictcn = 'https://dict.cn/' + sel;
@@ -341,7 +376,7 @@ function onKeyDown(keyDown) {
         case 52: // '4'
             if (keyDown.altKey) {
                 let sel = encodeURIComponent(
-                    window.getSelection().toString());
+                    getHighlightedText());
 
                 // https://www.iciba.com/%E4%B8%AD%E9%A4%90
                 let iciba = 'https://www.iciba.com/' + sel;
@@ -357,7 +392,7 @@ function onKeyDown(keyDown) {
         case 53: // '5'
             if (keyDown.altKey) {
                 let sel = encodeURIComponent(
-                    window.getSelection().toString());
+                    getHighlightedText());
 
                 // https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E4%B8%AD%E6%96%87
                 let mdbg = 'https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=' + sel;
@@ -373,7 +408,7 @@ function onKeyDown(keyDown) {
         case 54: // '6'
             if (keyDown.altKey) {
                 let sel = encodeURIComponent(
-                    window.getSelection().toString());
+                    getHighlightedText());
 
                 let reverso = 'https://context.reverso.net/translation/chinese-english/' + sel;
 
@@ -441,8 +476,17 @@ function onMouseMove(mouseMove) {
     let rangeNode;
     let rangeOffset;
 
-    // Handle Chrome and Firefox
-    if (document.caretRangeFromPoint) {
+    // Google Docs: text drawn on the canvas, read from the annotation layer
+    let docsCaret = null;
+    if (ZhongwenDocs.active) {
+        docsCaret = ZhongwenDocs.caretFromPoint(mouseMove.clientX, mouseMove.clientY);
+    }
+
+    if (docsCaret) {
+        rangeNode = docsCaret.node;
+        rangeOffset = docsCaret.offset;
+    } else if (document.caretRangeFromPoint) {
+        // Handle Chrome and Firefox
         range = document.caretRangeFromPoint(mouseMove.clientX, mouseMove.clientY);
         if (range === null) {
             return;
@@ -469,14 +513,18 @@ function onMouseMove(mouseMove) {
         timer = null;
     }
 
-    if (rangeNode.data && rangeOffset === rangeNode.data.length) {
-        rangeNode = findNextTextNode(rangeNode.parentNode, rangeNode);
-        rangeOffset = 0;
-    }
+    // (a Google Docs caret always points at a character, and its event
+    // target is the canvas, not the parent of the text node)
+    if (!docsCaret) {
+        if (rangeNode.data && rangeOffset === rangeNode.data.length) {
+            rangeNode = findNextTextNode(rangeNode.parentNode, rangeNode);
+            rangeOffset = 0;
+        }
 
-    if (!rangeNode || rangeNode.parentNode !== mouseMove.target) {
-        rangeNode = null;
-        rangeOffset = -1;
+        if (!rangeNode || rangeNode.parentNode !== mouseMove.target) {
+            rangeNode = null;
+            rangeOffset = -1;
+        }
     }
 
     savedTarget = mouseMove.target;
@@ -570,8 +618,16 @@ function processSearchResult(result) {
     selStartDelta = (selStartOffset - savedRangeOffset);
 
     let rangeNode = savedRangeNode;
-    // don't try to highlight form elements
-    if (!('form' in savedTarget)) {
+    if (ZhongwenDocs.owns(rangeNode)) {
+        clearHighlight();
+        // Google Docs: the text is invisible, draw the highlight instead
+        let range = buildMatchRange(document, rangeNode, selStartOffset, result.matchLen, selEndList);
+        if (range) {
+            ZhongwenDocs.highlight(range);
+        }
+    } else if (!('form' in savedTarget)) {
+        // don't try to highlight form elements
+        ZhongwenDocs.clearHighlight();
         let doc = rangeNode.ownerDocument;
         if (!doc) {
             clearHighlight();
@@ -745,7 +801,20 @@ function hidePopup() {
 }
 
 function highlightMatch(doc, rangeStartNode, rangeStartOffset, matchLen, selEndList) {
-    if (!selEndList || selEndList.length === 0) return;
+    let range = buildMatchRange(doc, rangeStartNode, rangeStartOffset, matchLen, selEndList);
+    if (!range) return;
+
+    let sel = window.getSelection();
+    if (!sel.isCollapsed && selText !== sel.toString())
+        return;
+    sel.empty();
+    sel.addRange(range);
+    selText = sel.toString();
+}
+
+// Range covering the matched word, which may span several text nodes.
+function buildMatchRange(doc, rangeStartNode, rangeStartOffset, matchLen, selEndList) {
+    if (!selEndList || selEndList.length === 0) return null;
 
     let selEnd;
     let offset = rangeStartOffset + matchLen;
@@ -762,15 +831,12 @@ function highlightMatch(doc, rangeStartNode, rangeStartOffset, matchLen, selEndL
     range.setStart(rangeStartNode, rangeStartOffset);
     range.setEnd(selEnd.node, offset);
 
-    let sel = window.getSelection();
-    if (!sel.isCollapsed && selText !== sel.toString())
-        return;
-    sel.empty();
-    sel.addRange(range);
-    selText = sel.toString();
+    return range;
 }
 
 function clearHighlight() {
+
+    ZhongwenDocs.clearHighlight();
 
     if (selText === null) {
         return;
@@ -824,7 +890,7 @@ function makeDiv(input) {
 }
 
 function findNextTextNode(root, previous) {
-    if (root === null) {
+    if (root === null || ZhongwenDocs.isBoundary(root)) {
         return null;
     }
     let nodeIterator = document.createNodeIterator(root, NodeFilter.SHOW_TEXT, null);
@@ -844,7 +910,7 @@ function findNextTextNode(root, previous) {
 }
 
 function findPreviousTextNode(root, previous) {
-    if (root === null) {
+    if (root === null || ZhongwenDocs.isBoundary(root)) {
         return null;
     }
     let nodeIterator = document.createNodeIterator(root, NodeFilter.SHOW_TEXT, null);

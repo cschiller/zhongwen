@@ -72,6 +72,24 @@ Zhongwen can translate both simplified characters as well as traditional
 characters.
 
 
+## Google Docs
+Google Docs draws the text of a document on a canvas instead of as normal web
+page text, which hides it from extensions. This version of Zhongwen asks Google
+Docs for its "annotated canvas" layer, an invisible copy of the text that Docs
+provides to a few allow-listed extensions, and looks words up from it. Point at
+Chinese text in a document as on any other page.
+
+- After installing or updating the extension, reload the open documents
+  (Ctrl+Shift+R): the layer can only be requested before Docs starts.
+- The word under the pop-up is highlighted with a blue box rather than selected.
+- This relies on an undocumented Google mechanism (`js/docs-annotate.js`), which
+  Google may change at any time. If pop-ups stop appearing in Docs, check in the
+  developer console that
+  `document.querySelectorAll('.kix-canvas-tile-content svg rect[aria-label]').length`
+  is greater than 0; if it is 0, the extension ID in `js/docs-annotate.js` is
+  no longer accepted.
+
+
 ## What Information Does It Show?
 By default, the pop-up window shows the following pieces of information:
 
