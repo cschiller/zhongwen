@@ -1,18 +1,31 @@
-# 中文 Zhongwen
+# 中文 Zhongwen for Google Docs (zhongwen-gdocs)
 
-[![Chrome Web Store Version](https://img.shields.io/chrome-web-store/v/kkmlkkjojmombglmlpbpapmhcaljjkde)](https://chrome.google.com/webstore/detail/zhongwen-chinese-english/kkmlkkjojmombglmlpbpapmhcaljjkde)
-[![Chrome Users](https://img.shields.io/chrome-web-store/users/kkmlkkjojmombglmlpbpapmhcaljjkde?label=chrome%20users)](https://chrome.google.com/webstore/detail/zhongwen-chinese-english/kkmlkkjojmombglmlpbpapmhcaljjkde)
-[![Mozilla Add-on Version](https://img.shields.io/amo/v/zhongwen)](https://addons.mozilla.org/en-US/firefox/addon/zhongwen/)
-[![Firefox Users](https://img.shields.io/amo/users/zhongwen?label=firefox%20users)](https://addons.mozilla.org/en-US/firefox/addon/zhongwen/)
+## About This Fork
+
+This is a fork of [Zhongwen](https://github.com/cschiller/zhongwen) by
+Christian Schiller. Its goal is to make the Zhongwen pop-up dictionary work in
+**Google Docs**.
+
+Since 2021, Google Docs draws the text of a document on a canvas instead of
+as normal web page text. Extensions cannot read that text, so the official
+Zhongwen no longer shows its pop-up in Google Docs (see upstream issues
+[#61](https://github.com/cschiller/zhongwen/issues/61),
+[#83](https://github.com/cschiller/zhongwen/issues/83),
+[#86](https://github.com/cschiller/zhongwen/issues/86) and
+[#109](https://github.com/cschiller/zhongwen/issues/109)). This fork reads the
+text from an invisible accessibility layer that Google Docs can provide, so
+you can hover over Chinese words in your documents just as on any other page.
+See [Google Docs](#google-docs) below for how it works and its limits.
+
+Everything else works as in the official extension. This fork is not published on the Chrome Web Store: install it
+from source (see [Installation](#installation)). It supports Chrome and other
+Chromium-based browsers (version 111 or later) only.
 
 ## A Chinese Pop-Up Dictionary and Learning Tool
 
 This browser extension allows you to translate Chinese characters and words
 by simply hovering over them with the mouse.  
 It also contains useful features for learners of the Chinese language.
-
-[![Chrome](https://developer.chrome.com/static/docs/webstore/branding/image/UV4C4ybeBTsZt43U4xis.png)](https://chrome.google.com/extensions/detail/kkmlkkjojmombglmlpbpapmhcaljjkde)
-[![Firefox](https://blog.mozilla.org/addons/files/2015/11/get-the-addon.png)](https://addons.mozilla.org/en-US/firefox/addon/zhongwen)
 
 
 ## Highlights
@@ -40,14 +53,28 @@ It also contains useful features for learners of the Chinese language.
 
 ## Installation
 
-### Chrome
+### This fork (with Google Docs support)
+1. Download this repository: `git clone https://github.com/CreaTikaa/zhongwen-gdocs`,
+   or use "Code" → "Download ZIP" on GitHub and unzip it.
+2. Open `chrome://extensions` and turn on "Developer mode" (top right).
+3. Click "Load unpacked" and select the downloaded folder.
+4. If the official Zhongwen is also installed, turn it off, so that the two
+   pop-ups do not appear together.
+5. Reload any Google Docs that are already open (Ctrl+Shift+R).
+
+To update, download the new version (`git pull`) and click the reload button of
+the extension on `chrome://extensions`.
+
+### Official version (without Google Docs support)
+
+#### Chrome
 The Zhongwen Chrome extension is available via the Chrome Web Store:  
 https://chrome.google.com/extensions/detail/kkmlkkjojmombglmlpbpapmhcaljjkde
 
 Simply click on the "Add to Chrome" button to start the installation.
 
 
-### Firefox
+#### Firefox
 The Zhongwen Firefox extension is available via the Firefox Add-Ons site:  
 https://addons.mozilla.org/en-US/firefox/addon/zhongwen
 
